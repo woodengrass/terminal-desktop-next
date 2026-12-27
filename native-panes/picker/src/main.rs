@@ -60,7 +60,7 @@ impl Picker {
         ))
     }
     fn update(&mut self, reply: io::Result<Reply>) {
-        self.sending = false;
+        let sending = std::mem::take(&mut self.sending);
         if self.refresh {
             return;
         }
@@ -75,11 +75,16 @@ impl Picker {
                 self.status.clear();
             }
             Ok(Reply::Results(_)) => (),
-            Ok(Reply::Sent) => self.back(),
+            Ok(Reply::Sent) => self.back(true),
+            Err(error) if sending => {
+                self.entries.clear();
+                self.status =
+                    format!("Delivery unknown. Check receiver before retrying (F5): {error}");
+            }
             Err(error) => self.status = format!("Request failed: {error}  (F5 refresh)"),
         }
     }
-    fn back(&mut self) {
+    fn back(&mut self, sent: bool) {
         self.query.clear();
         self.invalidate();
         let result = std::env::var_os("TDNEXT_ZELLIJ")
@@ -91,7 +96,15 @@ impl Picker {
             });
         match result {
             Ok(output) if output.status.success() => self.refresh = true,
-            _ => self.status = "Cannot return. Select a view from the sidebar.".into(),
+            _ => {
+                self.dirty = false;
+                self.status = if sent {
+                    "Sent. Cannot return. Select a view from the sidebar."
+                } else {
+                    "Cannot return. Select a view from the sidebar."
+                }
+                .into();
+            }
         }
     }
     fn key(&mut self, key: KeyCode) -> Option<Request> {
@@ -99,7 +112,7 @@ impl Picker {
             return None;
         }
         match key {
-            KeyCode::Esc => self.back(),
+            KeyCode::Esc => self.back(false),
             KeyCode::F(5) => self.refresh = true,
             KeyCode::Char(c) => {
                 self.query.push(c);
@@ -150,7 +163,7 @@ impl Picker {
         let label = |handlers: &[Handler]| {
             handlers.first().map_or_else(
                 || "None".to_string(),
-                |h| format!("{} ({})", h.label, h.provider),
+                |h| format!("#{} {} — {}", h.instance, h.provider, h.label),
             )
         };
         frame.render_widget(
@@ -280,9 +293,19 @@ mod tests {
     #[test]
     fn timeout_does_not_allow_repeat_enter_to_send_again() {
         let mut picker = Picker::default();
-        picker.receivers.push(Handler { instance: 4, label: "Draft".into(), provider: "editor".into() });
-        picker.entries.push(Entry { text: "note".into(), preview: None });
-        assert!(matches!(picker.key(KeyCode::Enter), Some(Request::Send(4, _))));
+        picker.receivers.push(Handler {
+            instance: 4,
+            label: "Draft".into(),
+            provider: "editor".into(),
+        });
+        picker.entries.push(Entry {
+            text: "note".into(),
+            preview: None,
+        });
+        assert!(matches!(
+            picker.key(KeyCode::Enter),
+            Some(Request::Send(4, _))
+        ));
         picker.update(Err(io::Error::other("timeout")));
         assert!(picker.key(KeyCode::Enter).is_none());
         assert!(picker.status.contains("unknown"));
