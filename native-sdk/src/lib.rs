@@ -1,6 +1,7 @@
 //! Synchronous client for a session service channel. Drive it on a worker,
 //! not a UI thread. `next_message` yields notifications and provider calls.
 pub mod open_with;
+pub mod transfer;
 #[path = "../../patches/services/wire.rs"]
 mod wire;
 use serde::{Serialize, de::DeserializeOwned};

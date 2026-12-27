@@ -1,0 +1,17 @@
+id = "picker"
+manifest_version = 2
+api_version = 1
+name = "Picker"
+version = "0.1.0"
+description = "Search, preview and send text between plugins"
+placement = "header"
+capabilities = ["desktop.view"]
+view_interfaces = ["tdnext.terminal-view.v1"]
+command = "./tdnext-picker"
+shortcuts = "Tab source   Left/Right receiver   Up/Down select   Enter send   F5 refresh   Esc back"
+
+[bindings]
+open = "Alt+r"
+
+[ipc]
+optional = ["tdnext.text-source.v1", "tdnext.text-receiver.v1"]

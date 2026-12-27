@@ -23,13 +23,19 @@ ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ARCHIVE ?=
 ARCHIVE_OUT ?=
 
-.PHONY: check dist verify-dist
+.PHONY: check dist verify-dist picker
 
 check:
 	bash "$(ROOT)/scripts/check-project.sh" "$(ROOT)" "$(ZELLIJ_SRC)" "$(ARCHIVE_OUT)"
 
 dist:
 	bash "$(ROOT)/scripts/build-dist.sh" "$(DIST)" "$(ZELLIJ_SRC)"
+
+picker:
+	cargo build --locked --release --manifest-path "$(ROOT)/native-panes/picker/Cargo.toml"
+	install -d "$(ROOT)/dist/picker"
+	install -m 0644 "$(ROOT)/native-panes/picker/plugin.toml" "$(ROOT)/dist/picker/"
+	install -m 0755 "$(ROOT)/native-panes/picker/target/release/tdnext-picker" "$(ROOT)/dist/picker/"
 
 verify-dist:
 	test -n "$(ARCHIVE)" || { echo "usage: make verify-dist ARCHIVE=<archive.tar.gz>" >&2; exit 2; }

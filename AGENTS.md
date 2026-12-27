@@ -8,6 +8,8 @@
 
 ## 專案指令
 
+- `make picker` 建置獨立插件，`tdnext add ./dist/picker` 後執行 `tdnext desktop`，按 `Alt+r` 看到 Picker 搜尋欄，`Esc` 返回，`Ctrl+q` 離開桌面。
+
 - `make verify-dist ARCHIVE=<archive.tar.gz>`：只跑發行包驗收（`scripts/verify-dist.py`，有 venv 時用 venv 的 Python）。
 - `make check` 需 Rust 1.95、rustfmt、clippy、uv（CI：0.9.5）與 Python 3.12；未指定 `ZELLIJ_SRC` 時會連網 shallow-fetch 釘選的 Zellij。
 - `TMPDIR` 路徑過長時，測試中的 Zellij socket 會超過長度上限而間歇性啟動失敗；`make check` 請用預設的 `/tmp` 或其他短路徑。
