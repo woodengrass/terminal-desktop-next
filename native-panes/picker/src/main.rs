@@ -278,6 +278,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn timeout_does_not_allow_repeat_enter_to_send_again() {
+        let mut picker = Picker::default();
+        picker.receivers.push(Handler { instance: 4, label: "Draft".into(), provider: "editor".into() });
+        picker.entries.push(Entry { text: "note".into(), preview: None });
+        assert!(matches!(picker.key(KeyCode::Enter), Some(Request::Send(4, _))));
+        picker.update(Err(io::Error::other("timeout")));
+        assert!(picker.key(KeyCode::Enter).is_none());
+        assert!(picker.status.contains("unknown"));
+        assert!(picker.next_request().is_none());
+    }
+
+    #[test]
     fn send_original_text_only_to_selected_receiver_until_search_changes() {
         let mut picker = Picker::default();
         for instance in [5, 8] {
